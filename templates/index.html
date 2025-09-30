@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Player Money</title>
+    <style>
+        /* 전체 배경과 글자 색 */
+        body {
+            background-color: #121212;
+            color: #f1f1f1;
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        a {
+            color: #bb86fc;
+            text-decoration: none;
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+
+        th {
+            background-color: #1f1f1f;
+        }
+
+        tr:nth-child(even) {
+            background-color: #1a1a1a;
+        }
+
+        input[type="number"] {
+            width: 80px;
+            padding: 5px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            background-color: #222;
+            color: #f1f1f1;
+        }
+
+        button {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            background-color: #bb86fc;
+            color: #121212;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #9b5de5;
+        }
+
+        .form-section {
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+    <h1>플레이어 머니 관리</h1>
+    <a href="/logout">로그아웃</a>
+
+    <table>
+        <tr>
+            <th>UUID</th>
+            <th>이름</th>
+            <th>잔액</th>
+            <th>마지막 수정</th>
+            <th>수정</th>
+        </tr>
+        {% for player in players %}
+        <tr>
+            <td>{{ player.uuid }}</td>
+            <td>{{ player.name }}</td>
+            <td id="balance-{{ player.uuid }}">{{ "{:,.0f}".format(player.balance) }}</td>
+            <td>{{ player.last_updated }}</td>
+            <td>
+                <input type="number" id="input-{{ player.uuid }}" value="{{ player.balance }}" step="10000">
+                <button onclick="updateBalance('{{ player.uuid }}')">업데이트</button>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <script>
+
+
+        // 우클릭 방지
+        document.addEventListener('contextmenu', event => event.preventDefault());
+
+        // 텍스트 선택 방지
+        document.addEventListener('selectstart', event => event.preventDefault());
+
+        // F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U 방지
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'F12' || 
+                (e.ctrlKey && e.shiftKey && ['I','J'].includes(e.key.toUpperCase())) || 
+                (e.ctrlKey && e.key.toUpperCase() === 'U')) {
+                e.preventDefault();
+                alert("개발자 도구 접근이 제한됩니다.");
+            }
+        });
+
+        async function updateBalance(uuid) {
+        const input = document.getElementById('input-' + uuid);
+        const new_balance = parseFloat(input.value);
+
+        const formData = new FormData();
+        formData.append('uuid', uuid);
+        formData.append('new_balance', new_balance);
+
+        try {
+            const res = await fetch('/update_balance', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (res.ok) {
+                alert('업데이트가 완료되었습니다!');
+                // 천 단위 콤마 적용
+                document.getElementById('balance-' + uuid).innerText = new_balance.toLocaleString();
+            } else {
+                const errorData = await res.json();
+                alert('업데이트 실패: ' + (errorData.detail || '알 수 없는 오류'));
+            }
+        } catch (err) {
+            alert('오류가 발생했습니다!');
+            console.error(err);
+        }
+    }
+
+    </script>
+</body>
+</html>
